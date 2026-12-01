@@ -1,0 +1,1 @@
+Correção aplicada: tools/ci/prepare.sh sem Pillow.
