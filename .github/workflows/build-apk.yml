@@ -1,0 +1,122 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'source/**'
+      - 'assets/**'
+      - 'art/**'
+      - 'Project.xml'
+      - 'tools/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Ler versões (tools/build.env)
+        id: cfg
+        run: |
+          set -a; source tools/build.env; set +a
+          echo "haxe=$HAXE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "java=$JAVA_VERSION" >> "$GITHUB_OUTPUT"
+          echo "ndk=$NDK_VERSION" >> "$GITHUB_OUTPUT"
+          echo "vc=$(( $(date +%s) / 60 ))" >> "$GITHUB_OUTPUT"
+
+      - name: Conferir projeto
+        run: bash tools/ci/prepare.sh
+
+      - name: Instalar Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: ${{ steps.cfg.outputs.haxe }}
+
+      - name: Instalar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.cfg.outputs.java }}
+
+      - name: Instalar NDK
+        uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: ${{ steps.cfg.outputs.ndk }}
+
+      - name: Cache das bibliotecas Haxe
+        uses: actions/cache@v4
+        with:
+          path: ~/haxelib
+          key: haxelib-${{ hashFiles('tools/build.env') }}
+
+      - name: Instalar bibliotecas Haxe
+        run: bash tools/ci/install_libs.sh
+
+      - name: Preparar Android SDK
+        run: bash tools/ci/setup_android.sh
+
+      - name: Cache da compilação C++ (deixa os próximos builds bem mais rápidos)
+        uses: actions/cache@v4
+        with:
+          path: ~/.hxcpp_cache
+          key: hxcpp-${{ hashFiles('tools/build.env') }}-${{ github.run_number }}
+          restore-keys: |
+            hxcpp-${{ hashFiles('tools/build.env') }}-
+
+      - name: Compilar o APK
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
+        run: bash tools/ci/build.sh "${{ steps.cfg.outputs.vc }}"
+
+      - name: Assinar o APK (chave fixa)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash tools/ci/sign.sh "${{ steps.cfg.outputs.vc }}"
+
+      - name: Publicar APK (link fixo de download)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BUILD="${{ github.run_number }}"
+          PKG="$(cat out/package.txt)"
+          VC="$(cat out/versioncode.txt)"
+          SIZE="$(du -h out/VsZardy.apk | cut -f1)"
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest out/VsZardy.apk \
+            --title "Vs Zardy Mobile - build $BUILD" \
+            --notes "Build $BUILD (versionCode $VC, pacote $PKG, $SIZE). Instale por cima do app anterior: seus dados são mantidos." \
+            --latest --target "${{ github.sha }}"
+          LINK="https://github.com/${{ github.repository }}/releases/latest/download/VsZardy.apk"
+          {
+            echo "## ✅ APK pronto (build $BUILD, $SIZE)"
+            echo
+            echo "**Link fixo de download (sempre a versão mais nova):**"
+            echo
+            echo "$LINK"
+            echo
+            echo "Pacote \`$PKG\` · versionCode \`$VC\` · assinado com a chave fixa do projeto."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar log em caso de erro
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore

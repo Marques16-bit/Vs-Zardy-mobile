@@ -1,0 +1,61 @@
+name: Importar ZIP
+
+# Como usar pelo celular: envie UM arquivo chamado import-qualquercoisa.zip para a raiz do
+# repositório (Add file > Upload files). Este workflow descompacta, salva no repositório e já inicia o build.
+
+on:
+  push:
+    paths:
+      - 'import-*.zip'
+      - 'import/*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descompactar e salvar
+        run: |
+          shopt -s nullglob
+          zips=(import-*.zip import/*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "Nenhum import-*.zip encontrado. Nada a fazer."
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            echo "== Importando $z =="
+            rm -rf /tmp/imp && mkdir -p /tmp/imp
+            unzip -q -o "$z" -d /tmp/imp
+            SRC=/tmp/imp
+            # zip com uma única pasta na raiz (ex.: Repo-main/): entra nela
+            if [ "$(ls -A /tmp/imp | wc -l)" = "1" ] && [ -d "/tmp/imp/$(ls -A /tmp/imp)" ]; then
+              SRC="/tmp/imp/$(ls -A /tmp/imp)"
+            fi
+            # o GitHub não deixa este workflow alterar .github/workflows
+            rm -rf "$SRC/.github"
+            cp -a "$SRC"/. .
+            git rm -q -f "$z"
+          done
+
+      - name: Salvar no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Sem mudanças."
+          else
+            git commit -m "Importado de ZIP (run ${{ github.run_number }})"
+            git push
+          fi
+
+      - name: Iniciar o build do APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build-apk.yml --ref "${{ github.ref_name }}"
