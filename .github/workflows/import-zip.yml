@@ -34,8 +34,10 @@ jobs:
             unzip -q -o "$z" -d /tmp/imp
             SRC=/tmp/imp
             # zip com uma única pasta na raiz (ex.: Repo-main/): entra nela
-            if [ "$(ls -A /tmp/imp | wc -l)" = "1" ] && [ -d "/tmp/imp/$(ls -A /tmp/imp)" ]; then
-              SRC="/tmp/imp/$(ls -A /tmp/imp)"
+            # (só se essa pasta parecer a raiz do projeto: tem Project.xml ou source/)
+            ONLY="$(ls -A /tmp/imp)"
+            if [ "$(ls -A /tmp/imp | wc -l)" = "1" ] && [ -d "/tmp/imp/$ONLY" ] && { [ -f "/tmp/imp/$ONLY/Project.xml" ] || [ -d "/tmp/imp/$ONLY/source" ]; }; then
+              SRC="/tmp/imp/$ONLY"
             fi
             # o GitHub não deixa este workflow alterar .github/workflows
             rm -rf "$SRC/.github"
