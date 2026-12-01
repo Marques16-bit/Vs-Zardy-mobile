@@ -51,6 +51,11 @@ class TitleState extends MusicBeatState
 
 	var wackyImage:FlxSprite;
 
+	#if mobile
+	override public function wantsBackButton():Bool
+		return false;
+	#end
+
 	override public function create():Void
 	{
 		#if polymod
@@ -281,15 +286,7 @@ class TitleState extends MusicBeatState
 
 		var pressedEnter:Bool = controls.ACCEPT;
 
-		#if mobile
-		for (touch in FlxG.touches.list)
-		{
-			if (touch.justPressed)
-			{
-				pressedEnter = true;
-			}
-		}
-		#end
+		// (mobile) o toque na tela vira ENTER pela camada mobile.TouchInput
 
 		if (pressedEnter && !transitioning && skippedIntro)
 		{

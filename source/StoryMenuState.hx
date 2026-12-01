@@ -297,6 +297,12 @@ class StoryMenuState extends MusicBeatState
 					changeWeek(1);
 				}
 
+				#if mobile
+				var tappedWeek:Int = mobile.TouchInput.tappedIndex(grpWeekText.members, curWeek, null, true);
+				if (tappedWeek >= 0 && tappedWeek != curWeek)
+					changeWeek(tappedWeek - curWeek);
+				#end
+
 				if (controls.RIGHT)
 					rightArrow.animation.play('press')
 				else

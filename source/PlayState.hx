@@ -19,7 +19,7 @@ import openfl.ui.Keyboard;
 import openfl.events.KeyboardEvent;
 import Replay.Ana;
 import Replay.Analysis;
-#if cpp
+#if (cpp && !mobile)
 import webm.WebmPlayer;
 #end
 import flixel.input.keyboard.FlxKey;
@@ -362,6 +362,9 @@ class PlayState extends MusicBeatState
 			executeModchart = FileSystem.exists(pathToSm + "/modchart.lua");
 		PlayStateChangeables.Optimize = false;
 		#end
+		#if (cpp && NO_LUA)
+		executeModchart = false; // Lua desativado neste build mobile
+		#end
 		#if !cpp
 		executeModchart = false; // FORCE disable for non cpp targets
 		#end
@@ -428,6 +431,12 @@ class PlayState extends MusicBeatState
 		FlxG.cameras.add(camHUD);
 		FlxG.cameras.add(camSustains);
 		FlxG.cameras.add(camNotes);
+
+		#if mobile
+		camControls = new FlxCamera();
+		camControls.bgColor.alpha = 0;
+		FlxG.cameras.add(camControls, false);
+		#end
 
 		camHUD.zoom = PlayStateChangeables.zoom;
 
@@ -817,6 +826,10 @@ class PlayState extends MusicBeatState
 
 		generateStaticArrows(0);
 		generateStaticArrows(1);
+
+		#if mobile
+		setupMobileControls();
+		#end
 
 		// startCountdown();
 
@@ -1802,6 +1815,91 @@ class PlayState extends MusicBeatState
 		return FlxSort.byValues(FlxSort.ASCENDING, Obj1.strumTime, Obj2.strumTime);
 	}
 
+	#if mobile
+	public var camControls:FlxCamera;
+	public var hitbox:mobile.Hitbox;
+	public var pauseButton:mobile.MobileButton;
+
+	override public function wantsBackButton():Bool
+		return false;
+
+	/** Cria hitbox + botão de pausa e, no modo Modern, reposiciona as setas (estilo FNF mobile / V-Slice). */
+	function setupMobileControls():Void
+	{
+		var modern:Bool = mobile.MobileSettings.isModern;
+		if (modern)
+			applyModernLayout();
+
+		hitbox = new mobile.Hitbox(modern);
+		hitbox.cameras = [camControls];
+		hitbox.enabled = !PlayStateChangeables.botPlay && !loadRep;
+		if (modern)
+		{
+			var centers:Array<Float> = [];
+			for (i in 0...4)
+			{
+				var s:StaticArrow = playerStrums.members[i];
+				centers.push(s != null ? s.x + s.width / 2 : FlxG.width * (i + 0.5) / 4);
+			}
+			hitbox.setCenters(centers);
+		}
+		add(hitbox);
+
+		pauseButton = new mobile.MobileButton(0, 0, 'pauseButton', 'pause', 96);
+		pauseButton.setPosition(FlxG.width - pauseButton.width - 14, 14);
+		pauseButton.idleAlpha = mobile.MobileSettings.pauseAlpha;
+		pauseButton.alpha = pauseButton.idleAlpha;
+		pauseButton.cameras = [camControls];
+		pauseButton.onClick = function()
+		{
+			if (!paused)
+				mobile.TouchInput.tapKey(mobile.TouchInput.K_ENTER); // ENTER = PAUSE no Kade
+		};
+		add(pauseButton);
+	}
+
+	function applyModernLayout():Void
+	{
+		// posições X das setas do jogador copiadas do script "Mobile HUD" do V-Slice
+		var px:Array<Float> = [260, 440, 710, 890];
+		for (s in playerStrums.members)
+		{
+			if (s == null)
+				continue;
+			FlxTween.cancelTweensOf(s);
+			s.alpha = 1;
+			s.x = px[s.ID];
+			s.y = strumLine.y;
+		}
+
+		// setas do oponente: pequenas, no canto oposto
+		var cpuY:Float = PlayStateChangeables.useDownscroll ? 40 : FlxG.height - 130;
+		for (s in cpuStrums.members)
+		{
+			if (s == null)
+				continue;
+			FlxTween.cancelTweensOf(s);
+			s.alpha = 1;
+			s.scale.set(0.4, 0.4);
+			s.updateHitbox();
+			s.x = 10 + s.ID * 65;
+			s.y = cpuY;
+		}
+	}
+
+	/** Modern: as notas do oponente ficam escondidas (só as setinhas pequenas piscam). */
+	function hideOpponentNotesIfModern():Void
+	{
+		if (!mobile.MobileSettings.isModern || notes == null)
+			return;
+		notes.forEachAlive(function(n:Note)
+		{
+			if (!n.mustPress)
+				n.visible = false;
+		});
+	}
+	#end
+
 	private function generateStaticArrows(player:Int):Void
 	{
 		for (i in 0...4)
@@ -1924,6 +2022,11 @@ class PlayState extends MusicBeatState
 
 	override function openSubState(SubState:FlxSubState)
 	{
+		#if mobile
+		if (hitbox != null)
+			hitbox.clearInput();
+		#end
+
 		if (paused)
 		{
 			if (FlxG.sound.music != null)
@@ -3425,6 +3528,10 @@ class PlayState extends MusicBeatState
 			}
 		}
 
+		#if mobile
+		hideOpponentNotesIfModern();
+		#end
+
 		if (!inCutscene && songStarted)
 			keyShit();
 
@@ -4417,7 +4524,7 @@ class PlayState extends MusicBeatState
 
 	public function backgroundVideo(source:String) // for background videos
 	{
-		#if cpp
+		#if (cpp && !mobile)
 		useVideo = true;
 		var video:MP4Handler = new MP4Handler();
 

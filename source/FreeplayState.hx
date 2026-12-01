@@ -326,6 +326,12 @@ class FreeplayState extends MusicBeatState
 		var downP = FlxG.keys.justPressed.DOWN;
 		var accepted = FlxG.keys.justPressed.ENTER;
 
+		#if mobile
+		var tappedSong:Int = mobile.TouchInput.tappedIndex(grpSongs.members, curSelected, null, true);
+		if (tappedSong >= 0 && tappedSong != curSelected)
+			changeSelection(tappedSong - curSelected);
+		#end
+
 		var gamepad:FlxGamepad = FlxG.gamepads.lastActive;
 
 		if (gamepad != null)

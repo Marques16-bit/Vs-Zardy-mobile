@@ -284,6 +284,23 @@ class MainMenuState extends MusicBeatState
 				changeItem(1);
 			}
 
+			#if mobile
+			{
+				// tocar num item = selecionar; tocar de novo no selecionado = entrar
+				var tapList:Array<FlxSprite> = type ? [fool, vush] : menuItems.members;
+				var curIdx:Int = -1;
+				for (k in 0...tapList.length)
+					if (tapList[k] != null && tapList[k].ID == curSelected)
+						curIdx = k;
+				var tappedMenu:Int = mobile.TouchInput.tappedIndex(tapList, curIdx, FlxG.camera, false);
+				if (tappedMenu >= 0 && tappedMenu != curIdx)
+				{
+					FlxG.sound.play(Paths.sound('scrollMenu'));
+					changeItem(tapList[tappedMenu].ID - curSelected);
+				}
+			}
+			#end
+
 			if (controls.BACK)
 			{
 				if (type)

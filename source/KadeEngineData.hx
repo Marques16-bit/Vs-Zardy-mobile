@@ -125,6 +125,10 @@ class KadeEngineData
 		
 		KeyBinds.gamepad = gamepad != null;
 
+		#if mobile
+		mobile.MobileSettings.init();
+		#end
+
 		Conductor.recalculateTimings();
 		PlayerSettings.player1.controls.loadKeyBinds();
 		KeyBinds.keyCheck();

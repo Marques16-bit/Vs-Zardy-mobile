@@ -1,3 +1,4 @@
+#if (cpp && !NO_LUA)
 import flixel.FlxG;
 import llua.Convert;
 import llua.Lua;
@@ -1787,3 +1788,40 @@ class LuaNote extends LuaClass { // again, stolen from andromeda but improved a 
       super.Register(l);
     }
   }
+#else
+// Lua desativado neste build (NO_LUA): classes vazias só para o PlayState compilar.
+class LuaStorage {}
+
+class LuaClass
+{
+	public function new() {}
+}
+
+class LuaNote extends LuaClass
+{
+	public function new(n:Dynamic, index:Int)
+	{
+		super();
+	}
+}
+
+class LuaCamera extends LuaClass
+{
+	public function new(c:Dynamic, name:String)
+	{
+		super();
+	}
+
+	public function Register(l:Dynamic):Void {}
+}
+
+class LuaCharacter extends LuaClass
+{
+	public function new(c:Dynamic, name:String)
+	{
+		super();
+	}
+
+	public function Register(l:Dynamic):Void {}
+}
+#end

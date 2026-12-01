@@ -1,5 +1,30 @@
 package;
 
+#if mobile
+import flixel.FlxG;
+import flixel.FlxState;
+import flixel.FlxSprite;
+import flixel.FlxSubState;
+
+// Vídeos MP4 (VLC) não existem no Android. Este stub pula o vídeo e segue o jogo.
+class MP4Handler
+{
+	public static var finishCallback:FlxState;
+	public var sprite:FlxSprite;
+
+	public function new() {}
+
+	public function playMP4(path:String, callback:FlxState, ?outputTo:FlxSprite = null, ?repeat:Bool = false, ?isWindow:Bool = false, ?isFullscreen:Bool = false):Void
+	{
+		if (callback == null)
+			return;
+		if (Std.isOfType(callback, FlxSubState))
+			FlxG.state.openSubState(cast callback);
+		else
+			FlxG.switchState(callback);
+	}
+}
+#else
 import flixel.FlxG;
 import flixel.FlxState;
 import openfl.events.Event;
@@ -211,3 +236,4 @@ class MP4Handler
 		ns.close();
 	 */
 }
+#end

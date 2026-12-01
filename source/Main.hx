@@ -69,6 +69,13 @@ class Main extends Sprite
 
 	private function setupGame():Void
 	{
+		#if mobile
+		// Os dados do jogo ficam na pasta interna do app; caminhos "assets/..." passam a funcionar como no PC.
+		Sys.setCwd(mobile.StorageUtil.getStorageDirectory());
+		// No celular o jogo roda sempre em 1280x720 (barras pretas nas laterais em telas mais largas).
+		zoom = 1;
+		#end
+
 		var stageWidth:Int = Lib.current.stage.stageWidth;
 		var stageHeight:Int = Lib.current.stage.stageHeight;
 
@@ -86,7 +93,11 @@ class Main extends Sprite
 		#end
 
 		#if cpp
+		#if mobile
+		initialState = mobile.CopyState;
+		#else
 		initialState = Caching;
+		#end
 		game = new FlxGame(gameWidth, gameHeight, initialState, zoom, framerate, framerate, skipSplash, startFullscreen);
 		#else
 		game = new FlxGame(gameWidth, gameHeight, initialState, zoom, framerate, framerate, skipSplash, startFullscreen);
@@ -113,12 +124,14 @@ class Main extends Sprite
 	var fpsCounter:FPS;
 
 	public function toggleFPS(fpsEnabled:Bool):Void {
-		fpsCounter.visible = fpsEnabled;
+		if (fpsCounter != null)
+			fpsCounter.visible = fpsEnabled;
 	}
 
 	public function changeFPSColor(color:FlxColor)
 	{
-		fpsCounter.textColor = color;
+		if (fpsCounter != null)
+			fpsCounter.textColor = color;
 	}
 
 	public function setFPSCap(cap:Float)
@@ -133,6 +146,6 @@ class Main extends Sprite
 
 	public function getFPS():Float
 	{
-		return fpsCounter.currentFPS;
+		return fpsCounter != null ? fpsCounter.currentFPS : 0;
 	}
 }

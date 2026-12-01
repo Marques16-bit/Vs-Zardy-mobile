@@ -62,6 +62,13 @@ class Caching extends MusicBeatState
 
 		bitmapData = new Map<String,FlxGraphic>();
 
+		#if mobile
+		// No celular não pré-carregamos tudo na memória (a RAM é limitada). Vai direto para o título.
+		FlxG.save.data.cacheImages = false;
+		FlxG.switchState(new TitleState());
+		return;
+		#end
+
 		trace("AHHHHH");
 
 		text = new FlxText(FlxG.width / 2, FlxG.height / 2 + 300,0,"Loading...");

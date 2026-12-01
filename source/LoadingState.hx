@@ -34,6 +34,11 @@ class LoadingState extends MusicBeatState
 		this.stopMusic = stopMusic;
 	}
 	
+	#if mobile
+	override public function wantsBackButton():Bool
+		return false;
+	#end
+
 	override function create()
 	{
 		logo = new FlxSprite(-150, -100);

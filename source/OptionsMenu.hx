@@ -5,6 +5,7 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import openfl.Lib;
 import Options;
+import MobileOptions;
 import Controls.Control;
 import flash.text.TextField;
 import flixel.FlxG;
@@ -25,8 +26,18 @@ class OptionsMenu extends MusicBeatState
 	var curSelected:Int = 0;
 
 	var options:Array<OptionCategory> = [
+		#if mobile
+		new OptionCategory("Mobile Settings", [
+			new ControlModeOption("Classic = colored hitboxes on screen. Modern = FNF mobile style. TAP to change."),
+			new HitboxOpacityOption("How visible the Classic hitboxes are. TAP or swipe left and right."),
+			new PauseOpacityOption("How visible the pause button is. TAP or swipe left and right."),
+			new VibrationOption("Vibrate when you touch a lane or a button.")
+		]),
+		#end
 		new OptionCategory("Gameplay", [
+			#if !mobile
 			new DFJKOption(controls),
+			#end
 			new DownscrollOption("Toggle making the notes scroll down rather than up."),
 			new GhostTapOption("Toggle counting pressing a directional input when no arrow is there as a miss."),
 			new Judgement("Customize your Hit Timings. (LEFT or RIGHT)"),
@@ -38,7 +49,9 @@ class OptionsMenu extends MusicBeatState
 			new ResetButtonOption("Toggle pressing R to gameover."),
 			new InstantRespawn("Toggle if you instantly respawn after dying."),
 			// new OffsetMenu("Get a note offset based off of your inputs!"),
+			#if !mobile
 			new CustomizeGameplay("Drag and drop gameplay modules to your prefered positions!")
+			#end
 		]),
 		new OptionCategory("Appearance", [
 			new EditorRes("Not showing the editor grid will greatly increase editor performance"),
@@ -49,12 +62,16 @@ class OptionsMenu extends MusicBeatState
 			new SongPositionOption("Show the song's current position as a scrolling bar."),
 			new Colour("The color behind icons now fit with their theme. (e.g. Pico = green)"),
 			new NPSDisplayOption("Shows your current Notes Per Second on the info bar."),
+			#if !mobile
 			new RainbowFPSOption("Make the FPS Counter flicker through rainbow colors."),
+			#end
 			new CpuStrums("Toggle the CPU's strumline lighting up when it hits a note."),
 		]),
 		
 		new OptionCategory("Misc", [
+			#if !mobile
 			new FPSOption("Toggle the FPS Counter"),
+			#end
 			new FlashingLightsOption("Toggle flashing lights that can cause epileptic seizures and strain."),
 			new WatermarkOption("Enable and disable all watermarks from the engine."),
 			new AntialiasingOption("Toggle antialiasing, improving graphics quality at a slight performance penalty."),
@@ -62,7 +79,9 @@ class OptionsMenu extends MusicBeatState
 			new ScoreScreen("Show the score screen after the end of a song"),
 			new ShowInput("Display every single input on the score screen."),
 			//new Optimization("No characters or backgrounds. Just a usual rhythm game layout."),
+			#if !mobile
 			new GraphicLoading("On startup, cache every character. Significantly decrease load times. (HIGH MEMORY)"),
+			#end
 			new BotPlay("Showcase your charts and mods with autoplay.")
 		]),
 		
@@ -182,6 +201,12 @@ class OptionsMenu extends MusicBeatState
 				changeSelection(-1);
 			if (FlxG.keys.justPressed.DOWN)
 				changeSelection(1);
+
+			#if mobile
+			var tappedOpt:Int = mobile.TouchInput.tappedIndex(grpControls.members, curSelected, null, true);
+			if (tappedOpt >= 0 && tappedOpt != curSelected)
+				changeSelection(tappedOpt - curSelected);
+			#end
 			
 			if (isCat)
 			{

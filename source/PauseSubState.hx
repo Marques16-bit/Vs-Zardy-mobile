@@ -82,7 +82,7 @@ class PauseSubState extends MusicBeatSubstate
 		perSongOffset.scrollFactor.set();
 		perSongOffset.setFormat("VCR OSD Mono", 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		
-		#if cpp
+		#if (cpp && !mobile)
 			add(perSongOffset);
 		#end
 
@@ -108,6 +108,12 @@ class PauseSubState extends MusicBeatSubstate
 
 		if (PlayState.instance.useVideo)
 			menuItems.remove('Resume');
+
+		#if mobile
+		var tappedPause:Int = mobile.TouchInput.tappedIndex(grpMenuShit.members, curSelected, cameras[0], true);
+		if (tappedPause >= 0 && tappedPause != curSelected)
+			changeSelection(tappedPause - curSelected);
+		#end
 
 		var gamepad:FlxGamepad = FlxG.gamepads.lastActive;
 
@@ -148,7 +154,7 @@ class PauseSubState extends MusicBeatSubstate
 			changeSelection(1);
 		}
 		
-		#if cpp
+		#if (cpp && !mobile)
 			else if (controls.LEFT_P || leftPcontroller)
 			{
 				oldOffset = PlayState.songOffset;

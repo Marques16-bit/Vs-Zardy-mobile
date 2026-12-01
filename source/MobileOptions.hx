@@ -1,0 +1,141 @@
+package;
+
+import Options.Option;
+import flixel.FlxG;
+import mobile.MobileSettings;
+
+/**
+ * Opções da categoria "Mobile Settings" (menu de opções do Kade).
+ * Tocar na linha selecionada = muda o valor. Deslizar para os lados também funciona nas opções com número.
+ */
+class ControlModeOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+	}
+
+	public override function press():Bool
+	{
+		MobileSettings.controlMode = MobileSettings.isModern ? 'Classic' : 'Modern';
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+		return "Control Mode " + MobileSettings.controlMode;
+}
+
+class HitboxOpacityOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+		acceptValues = true;
+	}
+
+	function step(d:Float):Void
+	{
+		var v:Float = MobileSettings.hitboxAlpha + d;
+		if (v > 1.001)
+			v = 0.1;
+		if (v < 0.099)
+			v = 1;
+		MobileSettings.hitboxAlpha = Math.round(v * 10) / 10;
+	}
+
+	public override function press():Bool
+	{
+		step(0.1);
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function right():Bool
+	{
+		step(0.1);
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function left():Bool
+	{
+		step(-0.1);
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+		return "Hitbox Opacity " + Math.round(MobileSettings.hitboxAlpha * 100);
+
+	public override function getValue():String
+		return "Classic hitbox opacity: " + Math.round(MobileSettings.hitboxAlpha * 100) + "%";
+}
+
+class PauseOpacityOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+		acceptValues = true;
+	}
+
+	function step(d:Float):Void
+	{
+		var v:Float = MobileSettings.pauseAlpha + d;
+		if (v > 1.001)
+			v = 0.2;
+		if (v < 0.199)
+			v = 1;
+		MobileSettings.pauseAlpha = Math.round(v * 10) / 10;
+	}
+
+	public override function press():Bool
+	{
+		step(0.2);
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function right():Bool
+	{
+		step(0.2);
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function left():Bool
+	{
+		step(-0.2);
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+		return "Pause Button Opacity " + Math.round(MobileSettings.pauseAlpha * 100);
+
+	public override function getValue():String
+		return "Pause button opacity: " + Math.round(MobileSettings.pauseAlpha * 100) + "%";
+}
+
+class VibrationOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+	}
+
+	public override function press():Bool
+	{
+		MobileSettings.vibration = !MobileSettings.vibration;
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+		return MobileSettings.vibration ? "Vibration On" : "Vibration Off";
+}

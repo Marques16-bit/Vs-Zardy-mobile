@@ -4,6 +4,16 @@
 
 	<app title="Friday Night Funkin': Kade Engine" file="Kade Engine" packageName="com.kadedev.kadeengine" package="com.kadedev.kadeengine" main="Main" version="0.2.7.1" company="kadedev" />
 
+	<!-- ===================== PORT MOBILE (Android) ===================== -->
+	<!-- Nome/pacote do app no celular. O pacote NUNCA deve mudar depois do primeiro APK instalado,
+	     senão o Android trata como outro app e não atualiza por cima. -->
+	<app title="Vs Zardy" file="VsZardy" packageName="com.vszardy.mobile" package="com.vszardy.mobile" if="android" />
+	<!-- Número da versão interna (versionCode). O GitHub Actions troca este valor automaticamente a cada build. -->
+	<meta build="1" if="android" />
+	<!-- Lua (modchart.lua) desligado no celular por padrão; compile com -DENABLE_LUA para tentar ligar -->
+	<define name="NO_LUA" if="mobile" unless="ENABLE_LUA" />
+	<!-- ================================================================== -->
+
 	<!--Switch Export with Unique ApplicationID and Icon-->
 	<set name="APP_ID" value="0x0100f6c013bbc000" />
 
@@ -72,9 +82,9 @@
 	<assets path="assets/sm"    library="sm"    exclude="*.ogg" if="web"/>
 	<assets path="assets/sm"    library="sm"    exclude="*.mp3" unless="web"/>
 
-	<assets path='example_mods' rename='mods' embed='false'/>
-	<assets path='art/readme.txt' rename='do NOT readme.txt' />
-	<assets path='LICENSE' rename='LICENSE.txt' />
+	<assets path='example_mods' rename='mods' embed='false' unless="mobile"/>
+	<assets path='art/readme.txt' rename='do NOT readme.txt' unless="mobile"/>
+	<assets path='LICENSE' rename='LICENSE.txt' unless="mobile"/>
 	<!-- <template path='mods' /> -->
 	
 	<!-- <assets path="CHANGELOG.md" rename='changelog.txt'/> -->
@@ -87,7 +97,7 @@
 	<assets path="assets/fonts" embed='true'/>
 
 	<assets path="assets/videos" exclude="*.mp3" if="web"/>
-	<assets path="assets/videos" exclude="*.ogg" unless="web"/>
+	<assets path="assets/videos" exclude="*.ogg" if="desktop"/>
 
 	<assets path="plugins/" rename='' if="windows"/>
 	<assets path="dlls/" rename='' if="windows"/>
@@ -102,15 +112,15 @@
 	<haxelib name="hscript" />
 
 	<haxelib name="actuate" />
-	<haxelib name="extension-webm"/> <!-- Make sure to use https://github.com/KadeDev/extension-webm/ -->
+	<haxelib name="extension-webm" unless="mobile"/> <!-- Make sure to use https://github.com/KadeDev/extension-webm/ -->
 
 	<!--In case you want to use the ui package-->
 	<haxelib name="flixel-ui" />
 	<haxelib name="newgrounds"/>
 	<haxelib name="faxe" if='switch'/>
-	<haxelib name="polymod"/>
+	<haxelib name="polymod" unless="mobile"/>
 	<haxelib name="discord_rpc" if="desktop"/>
-	<haxelib name="linc_luajit"/>
+	<haxelib name="linc_luajit" unless="NO_LUA"/>
 	<haxelib name="hxvm-luajit" if="desktop"/>
 	<!-- <haxelib name="hxcpp-debug-server" if="desktop"/> -->
 
@@ -166,6 +176,16 @@
 	<icon path="art/icon256.png" size='256'/>
 	<icon path="art/icon512.png" size='512'/>
 	<icon path="art/iconOG.png" />
+
+	<!-- ===================== Android ===================== -->
+	<section if="android">
+		<config:android target-sdk-version="29" minimum-sdk-version="21" />
+		<architecture name="armv7" />
+		<architecture name="arm64" />
+	</section>
+
+	<!-- toque na tela (o port mobile depende disso) -->
+	<haxedef name="FLX_TOUCH" if="mobile" />
 
 	<haxeflag name="--no-traces" unless="debug" />
 	<haxeflag name="--dce full" if="release" />

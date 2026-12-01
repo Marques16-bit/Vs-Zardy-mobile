@@ -8,6 +8,7 @@ import flixel.util.FlxColor;
 import openfl.Lib;
 import Conductor.BPMChangeEvent;
 import flixel.FlxG;
+import flixel.FlxCamera;
 import flixel.addons.ui.FlxUIState;
 
 class MusicBeatState extends FlxUIState
@@ -24,6 +25,34 @@ class MusicBeatState extends FlxUIState
 		return PlayerSettings.player1.controls;
 
 	private var assets:Array<FlxBasic> = [];
+
+	#if mobile
+	public var mobileCamera:FlxCamera;
+	public var backButton:mobile.MobileButton;
+
+	/** Estados que não querem o botão voltar (título, música...) sobrescrevem isto. */
+	public function wantsBackButton():Bool
+		return true;
+
+	public function addBackButton():Void
+	{
+		if (backButton != null)
+			return;
+
+		if (mobileCamera == null)
+		{
+			mobileCamera = new FlxCamera();
+			mobileCamera.bgColor.alpha = 0;
+			FlxG.cameras.add(mobileCamera, false);
+		}
+
+		backButton = new mobile.MobileButton(0, 0, 'backButton', 'back', 110);
+		backButton.setPosition(FlxG.width - backButton.width - 14, FlxG.height - backButton.height - 14);
+		backButton.onClick = function() mobile.TouchInput.tapKey(mobile.TouchInput.K_ESCAPE);
+		backButton.cameras = [mobileCamera];
+		add(backButton);
+	}
+	#end
 
 	override function add(Object:flixel.FlxBasic):flixel.FlxBasic
 	{
@@ -52,6 +81,11 @@ class MusicBeatState extends FlxUIState
 			trace('reg ' + transIn.region);
 
 		super.create();
+
+		#if mobile
+		if (wantsBackButton())
+			addBackButton();
+		#end
 	}
 
 
@@ -69,6 +103,9 @@ class MusicBeatState extends FlxUIState
 
 	override function update(elapsed:Float)
 	{
+		#if mobile
+		mobile.TouchInput.update();
+		#end
 		//everyStep();
 		/*var nextStep:Int = updateCurStep();
 

@@ -1,15 +1,17 @@
 // this file is for modchart things, this is to declutter playstate.hx
 
 // Lua
+#if (cpp && !NO_LUA)
 import LuaClass.LuaGame;
 import LuaClass.LuaWindow;
 import LuaClass.LuaSprite;
 import LuaClass.LuaCamera;
 import LuaClass.LuaReceptor;
+#end
 import openfl.display3D.textures.VideoTexture;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
-#if cpp
+#if (cpp && !NO_LUA)
 import flixel.tweens.FlxEase;
 import openfl.filters.ShaderFilter;
 import flixel.tweens.FlxTween;
@@ -510,5 +512,27 @@ class ModchartState
     {
         return new ModchartState(isStoryMode);
     }
+}
+#elseif cpp
+// Lua desativado neste build (NO_LUA): versão vazia só para o PlayState compilar.
+class ModchartState
+{
+	public static var lua:Dynamic = null;
+	public var luaWiggles:Map<String, Dynamic> = new Map<String, Dynamic>();
+
+	public function new() {}
+
+	public function setVar(var_name:String, object:Dynamic):Void {}
+
+	public function getVar(var_name:String, type:String):Dynamic
+		return null;
+
+	public function die():Void {}
+
+	public function executeState(name:String, args:Array<Dynamic>):Dynamic
+		return null;
+
+	public static function createModchartState(?isStoryMode:Bool = true):ModchartState
+		return new ModchartState();
 }
 #end
