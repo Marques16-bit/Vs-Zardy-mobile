@@ -63,7 +63,7 @@ class TouchInput
 	public static var tapY(default, null):Float = 0;
 
 	static var tapAge:Int = 0;
-	static var lastTick:Int = -1;
+	static var lastStamp:Float = -1;
 	static var tracks:Map<Int, Track> = new Map();
 	static var held:Array<{code:Int, frames:Int}> = [];
 
@@ -167,10 +167,11 @@ class TouchInput
 		#if FLX_TOUCH
 		if (FlxG.game == null || FlxG.touches == null)
 			return;
-		var tick:Int = FlxG.game.ticks;
-		if (tick == lastTick)
+		// só roda uma vez por quadro (MusicBeatState e MusicBeatSubstate chamam no mesmo quadro)
+		var now:Float = haxe.Timer.stamp();
+		if (now - lastStamp < 0.002)
 			return;
-		lastTick = tick;
+		lastStamp = now;
 
 		// solta teclas sintéticas que já ficaram tempo suficiente
 		var i:Int = held.length;

@@ -184,9 +184,6 @@
 		<architecture name="arm64" />
 	</section>
 
-	<!-- toque na tela (o port mobile depende disso) -->
-	<haxedef name="FLX_TOUCH" if="mobile" />
-
 	<haxeflag name="--no-traces" unless="debug" />
 	<haxeflag name="--dce full" if="release" />
 
