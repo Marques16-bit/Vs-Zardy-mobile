@@ -19,7 +19,7 @@ inst flixel-addons "$FLIXEL_ADDONS_VERSION"
 inst flixel-ui "$FLIXEL_UI_VERSION"
 inst hscript "$HSCRIPT_VERSION"
 inst actuate "$ACTUATE_VERSION"
-inst newgrounds "$NEWGROUNDS_VERSION" || inst newgrounds
+inst newgrounds "$NEWGROUNDS_VERSION" || inst newgrounds || true
 
 if [ "${ENABLE_LUA:-0}" = "1" ]; then
   haxelib git linc_luajit https://github.com/nebulazorua/linc_luajit.git || true
