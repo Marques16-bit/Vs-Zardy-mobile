@@ -6,7 +6,7 @@ import mobile.MobileSettings;
 
 /**
  * Opções da categoria "Mobile Settings" (menu de opções do Kade).
- * Tocar na linha selecionada = muda o valor. Deslizar para os lados também funciona nas opções com número.
+ * Tocar na linha selecionada = muda o valor. Deslizar para os lados também funciona.
  */
 class ControlModeOption extends Option
 {
@@ -14,6 +14,7 @@ class ControlModeOption extends Option
 	{
 		super();
 		description = desc;
+		acceptValues = true;
 	}
 
 	public override function press():Bool
@@ -23,8 +24,25 @@ class ControlModeOption extends Option
 		return true;
 	}
 
+	public override function left():Bool
+	{
+		MobileSettings.controlMode = 'Classic';
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function right():Bool
+	{
+		MobileSettings.controlMode = 'Modern';
+		display = updateDisplay();
+		return true;
+	}
+
 	private override function updateDisplay():String
 		return "Control Mode " + MobileSettings.controlMode;
+
+	public override function getValue():String
+		return "Control mode: " + MobileSettings.controlMode;
 }
 
 class HitboxOpacityOption extends Option
@@ -127,6 +145,7 @@ class VibrationOption extends Option
 	{
 		super();
 		description = desc;
+		acceptValues = true;
 	}
 
 	public override function press():Bool
@@ -136,6 +155,23 @@ class VibrationOption extends Option
 		return true;
 	}
 
+	public override function left():Bool
+	{
+		MobileSettings.vibration = false;
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function right():Bool
+	{
+		MobileSettings.vibration = true;
+		display = updateDisplay();
+		return true;
+	}
+
 	private override function updateDisplay():String
 		return MobileSettings.vibration ? "Vibration On" : "Vibration Off";
+
+	public override function getValue():String
+		return "Vibration: " + (MobileSettings.vibration ? "On" : "Off");
 }

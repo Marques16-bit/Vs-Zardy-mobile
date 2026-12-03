@@ -1,15 +1,22 @@
 package mobile;
 
+import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.graphics.frames.FlxAtlasFrames;
+import flixel.math.FlxPoint;
 import openfl.utils.AssetType;
 import openfl.utils.Assets as OpenFlAssets;
 
 /**
  * Botão de toque (voltar / pausa). Usa os atlas em assets/shared/images/mobile/.
  * Se o atlas não existir, desenha um botão simples por código (nunca quebra).
- * O clique acontece ao SOLTAR o dedo em cima do botão.
+ *
+ *  triggerOnPress = false: clica ao SOLTAR o dedo em cima do botão (menus).
+ *  triggerOnPress = true : clica NA HORA em que o dedo encosta (pausa durante a música).
+ *
+ * A posição do dedo é lida em relação à câmera onde o botão é desenhado (zoom 1),
+ * então o zoom da câmera do jogo não desloca a área de toque.
  */
 class MobileButton extends FlxSprite
 {
@@ -17,6 +24,7 @@ class MobileButton extends FlxSprite
 
 	public var onClick:Void->Void = null;
 	public var idleAlpha:Float = 0.7;
+	public var triggerOnPress:Bool = false;
 
 	var animated:Bool = false;
 	var prefix:String;
@@ -70,9 +78,18 @@ class MobileButton extends FlxSprite
 
 	public function contains(px:Float, py:Float):Bool
 	{
-		// área de toque um pouco maior que o desenho
-		var pad:Float = 14;
+		// área de toque maior que o desenho (mais fácil de acertar com o dedo)
+		var pad:Float = 26;
 		return px >= x - pad && px <= x + width + pad && py >= y - pad && py <= y + height + pad;
+	}
+
+	function fire():Void
+	{
+		if (animated)
+			animation.play('press', true);
+		Haptics.menu();
+		if (onClick != null)
+			onClick();
 	}
 
 	override function update(elapsed:Float)
@@ -80,9 +97,22 @@ class MobileButton extends FlxSprite
 		super.update(elapsed);
 		#if FLX_TOUCH
 		pressedNow = false;
+		var cam:FlxCamera = (cameras != null && cameras.length > 0) ? cameras[0] : TouchInput.refCamera();
 		for (touch in FlxG.touches.list)
 		{
-			var over:Bool = visible && contains(touch.screenX, touch.screenY);
+			var p:FlxPoint = touch.getScreenPosition(cam);
+			var over:Bool = visible && contains(p.x, p.y);
+			p.put();
+
+			if (triggerOnPress)
+			{
+				if (touch.pressed && over)
+					pressedNow = true;
+				if (touch.justPressed && over)
+					fire();
+				continue;
+			}
+
 			if (touch.justPressed && over)
 				touchId = touch.touchPointID;
 
@@ -94,13 +124,7 @@ class MobileButton extends FlxSprite
 				{
 					touchId = -1;
 					if (over)
-					{
-						if (animated)
-							animation.play('press', true);
-						Haptics.menu();
-						if (onClick != null)
-							onClick();
-					}
+						fire();
 				}
 			}
 		}

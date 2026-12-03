@@ -41,6 +41,11 @@ class PauseSubState extends MusicBeatSubstate
 				GlobalVideo.get().pause();
 		}
 
+		#if mobile
+		// trocar o modo de controle sem sair da música (a música reinicia para aplicar)
+		menuItems.insert(2, 'Controls ' + mobile.MobileSettings.controlMode);
+		#end
+
 		pauseMusic = new FlxSound().loadEmbedded(Paths.music('breakfast'), true, true);
 		pauseMusic.volume = 0;
 		pauseMusic.play(false, FlxG.random.int(0, Std.int(pauseMusic.length / 2)));
@@ -231,6 +236,14 @@ class PauseSubState extends MusicBeatSubstate
 					PlayState.instance.clean();
 					FlxG.resetState();
 					PlayState.stageTesting = false;
+				#if mobile
+				case "Controls Classic", "Controls Modern":
+					mobile.MobileSettings.controlMode = mobile.MobileSettings.isModern ? 'Classic' : 'Modern';
+					PlayState.startTime = 0;
+					PlayState.instance.clean();
+					FlxG.resetState();
+					PlayState.stageTesting = false;
+				#end
 				case "Exit to menu":
 					PlayState.startTime = 0;
 					if (PlayState.instance.useVideo)

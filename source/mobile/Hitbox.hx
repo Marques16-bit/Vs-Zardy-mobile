@@ -1,20 +1,26 @@
 package mobile;
 
+import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.group.FlxGroup.FlxTypedGroup;
+import flixel.math.FlxPoint;
 import openfl.display.BitmapData;
 import openfl.geom.Rectangle;
 
 /**
  * Hitbox feita 100% por código (nenhum asset externo).
  *
- *  Classic: 4 faixas coloridas na tela inteira (esquerda, baixo, cima, direita).
- *  Modern : 4 zonas invisíveis alinhadas com as setas do jogador (estilo FNF oficial).
+ *  Classic: 4 faixas coloridas na tela inteira. A faixa INTEIRA (de cima a baixo) aciona aquela seta.
+ *  Modern : só funciona tocando EM CIMA das setas do jogador. Arrastar o dedo de uma seta para a
+ *           vizinha solta a primeira e aciona a segunda (dá para "varrer" setas seguidas).
  *
  * Em vez de mexer no sistema de notas do Kade, a Hitbox gera teclas sintéticas
  * (setas). O PlayState enxerga como se fosse teclado: acertos, segurar notas,
  * animações das setas e replays funcionam sem nenhuma alteração.
+ *
+ * IMPORTANTE: a posição do dedo é lida em relação à câmera da própria hitbox (zoom 1), nunca à
+ * câmera do jogo — senão o zoom da câmera do jogo desloca a área de toque.
  */
 class Hitbox extends FlxTypedGroup<FlxSprite>
 {
@@ -24,8 +30,8 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 	public var enabled:Bool = true;
 	public var modern(default, null):Bool;
 
-	/** Limites X entre as 4 faixas (3 valores, em coordenadas do jogo). */
-	var bounds:Array<Float> = [320, 640, 960];
+	/** Modern: uma área [x0, y0, x1, y1] por seta (esquerda, baixo, cima, direita), em coordenadas do jogo. */
+	var zones:Array<Array<Float>> = [];
 
 	var lanes:Array<FlxSprite> = [];
 	var down:Array<Bool> = [false, false, false, false];
@@ -76,27 +82,26 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 	inline function pressedAlpha():Float
 		return Math.min(1, baseAlpha * 1.3);
 
-	/** Modern: define onde ficam as divisas usando o centro X das 4 setas do jogador. */
-	public function setCenters(c:Array<Float>):Void
+	/** Modern: define a área de toque de cada seta (4 retângulos [x0, y0, x1, y1]). */
+	public function setZones(z:Array<Array<Float>>):Void
 	{
-		if (c == null || c.length < 4)
-			return;
-		bounds = [(c[0] + c[1]) / 2, (c[1] + c[2]) / 2, (c[2] + c[3]) / 2];
+		zones = z;
 	}
 
-	public function laneAt(x:Float):Int
+	/** Qual seta está nesse ponto? (-1 = nenhuma) */
+	public function laneAt(x:Float, y:Float):Int
 	{
-		if (modern)
+		if (modern && zones.length == 4)
 		{
-			if (x < bounds[0])
-				return 0;
-			if (x < bounds[1])
-				return 1;
-			if (x < bounds[2])
-				return 2;
-			return 3;
+			for (i in 0...4)
+			{
+				var z:Array<Float> = zones[i];
+				if (x >= z[0] && x <= z[2] && y >= z[1] && y <= z[3])
+					return i;
+			}
+			return -1;
 		}
-		// Classic: divide o espaço total da tela em 4 partes iguais
+		// Classic: a tela do jogo é dividida em 4 colunas iguais (as mesmas faixas coloridas que aparecem)
 		var q:Float = FlxG.width / 4;
 		if (x < q)
 			return 0;
@@ -115,13 +120,20 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 		#if FLX_TOUCH
 		if (enabled)
 		{
+			var cam:FlxCamera = (cameras != null && cameras.length > 0) ? cameras[0] : TouchInput.refCamera();
 			for (touch in FlxG.touches.list)
 			{
 				if (!touch.pressed)
 					continue;
-				if (MobileButton.isOverAny(touch.screenX, touch.screenY))
+				var p:FlxPoint = touch.getScreenPosition(cam);
+				var tx:Float = p.x;
+				var ty:Float = p.y;
+				p.put();
+				if (MobileButton.isOverAny(tx, ty))
 					continue;
-				now[laneAt(touch.screenX)] = true;
+				var lane:Int = laneAt(tx, ty);
+				if (lane >= 0)
+					now[lane] = true;
 			}
 		}
 		#end

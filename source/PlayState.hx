@@ -338,6 +338,10 @@ class PlayState extends MusicBeatState
 		inResults = false;
 
 		PlayStateChangeables.useDownscroll = FlxG.save.data.downscroll;
+		#if mobile
+		if (mobile.MobileSettings.isModern)
+			PlayStateChangeables.useDownscroll = true; // o modo Modern sempre usa downscroll
+		#end
 		PlayStateChangeables.safeFrames = FlxG.save.data.frames;
 		PlayStateChangeables.scrollSpeed = FlxG.save.data.scrollSpeed;
 		PlayStateChangeables.botPlay = FlxG.save.data.botplay;
@@ -435,6 +439,7 @@ class PlayState extends MusicBeatState
 		#if mobile
 		camControls = new FlxCamera();
 		camControls.bgColor.alpha = 0;
+		camControls.zoom = 1;
 		FlxG.cameras.add(camControls, false);
 		#end
 
@@ -1835,13 +1840,17 @@ class PlayState extends MusicBeatState
 		hitbox.enabled = !PlayStateChangeables.botPlay && !loadRep;
 		if (modern)
 		{
-			var centers:Array<Float> = [];
+			// área de toque = a própria seta + uma folga ao redor (mais folga para cima e para baixo)
+			var zones:Array<Array<Float>> = [];
 			for (i in 0...4)
 			{
 				var s:StaticArrow = playerStrums.members[i];
-				centers.push(s != null ? s.x + s.width / 2 : FlxG.width * (i + 0.5) / 4);
+				var sx:Float = s != null ? s.x : FlxG.width * (i + 0.5) / 4 - 56;
+				var sy:Float = s != null ? s.y : FlxG.height - 165;
+				var sw:Float = s != null ? s.width : 112;
+				zones.push([sx - 24, sy - 80, sx + sw + 24, FlxG.height + 400]);
 			}
-			hitbox.setCenters(centers);
+			hitbox.setZones(zones);
 		}
 		add(hitbox);
 
@@ -1850,6 +1859,7 @@ class PlayState extends MusicBeatState
 		pauseButton.idleAlpha = mobile.MobileSettings.pauseAlpha;
 		pauseButton.alpha = pauseButton.idleAlpha;
 		pauseButton.cameras = [camControls];
+		pauseButton.triggerOnPress = true;
 		pauseButton.onClick = function()
 		{
 			if (!paused)

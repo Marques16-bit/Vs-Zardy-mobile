@@ -105,7 +105,7 @@ class Replay
 			"replayGameVer": version,
 			"sf": Conductor.safeFrames,
 			"noteSpeed": (FlxG.save.data.scrollSpeed > 1 ? FlxG.save.data.scrollSpeed : PlayState.SONG.speed),
-			"isDownscroll": FlxG.save.data.downscroll,
+			"isDownscroll": #if mobile PlayStateChangeables.useDownscroll #else FlxG.save.data.downscroll #end,
 			"songNotes": notearray,
 			"songJudgements": judge,
 			"ana": ana

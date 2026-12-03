@@ -5,6 +5,10 @@ import flixel.FlxCamera;
 import flixel.FlxG;
 import flixel.FlxObject;
 import flixel.FlxSprite;
+import flixel.math.FlxPoint;
+#if FLX_TOUCH
+import flixel.input.touch.FlxTouch;
+#end
 import openfl.events.KeyboardEvent;
 import openfl.system.Capabilities;
 
@@ -69,6 +73,27 @@ class TouchInput
 
 	// ---------- API pública ----------
 
+	/** Câmera de referência para ler o dedo: a última da lista (a do botão voltar / da hitbox), sempre com zoom 1. */
+	public static function refCamera():FlxCamera
+	{
+		var list:Array<FlxCamera> = FlxG.cameras.list;
+		return list.length > 0 ? list[list.length - 1] : FlxG.camera;
+	}
+
+	#if FLX_TOUCH
+	/**
+	 * Posição do dedo em coordenadas do JOGO (1280x720), em relação à câmera dada.
+	 * NÃO use touch.screenX: ele é relativo à câmera principal do jogo, e o zoom dela desloca o toque.
+	 * O ponto devolvido é do pool: chame put() depois de usar.
+	 */
+	public static function touchPos(touch:FlxTouch, ?camera:FlxCamera):FlxPoint
+	{
+		if (camera == null)
+			camera = refCamera();
+		return touch.getScreenPosition(camera);
+	}
+	#end
+
 	public static function mmToPx(mm:Float):Float
 	{
 		var dpi:Float = Capabilities.screenDPI;
@@ -130,6 +155,37 @@ class TouchInput
 			return -1;
 		if (camera == null)
 			camera = FlxG.camera;
+
+		if (rowMode)
+		{
+			// listas de linhas: vale a linha mais próxima do toque (sem "zonas mortas" entre as linhas)
+			var best:Int = -1;
+			var bestD:Float = 1e9;
+			for (i in 0...items.length)
+			{
+				var r:FlxObject = cast items[i];
+				if (r == null || !r.alive || !r.exists)
+					continue;
+				var rp = r.getScreenPosition(null, camera);
+				var cy:Float = rp.y + Math.min(Math.max(r.height, 80), 100) / 2;
+				rp.put();
+				var d:Float = Math.abs(tapY - cy);
+				if (d < bestD)
+				{
+					bestD = d;
+					best = i;
+				}
+			}
+			if (best >= 0 && bestD <= 90)
+			{
+				if (best != selected)
+					consumeTap();
+				return best;
+			}
+			consumeTap();
+			return -1;
+		}
+
 		for (i in 0...items.length)
 		{
 			var o:FlxObject = cast items[i];
@@ -212,8 +268,10 @@ class TouchInput
 		for (touch in FlxG.touches.list)
 		{
 			var id:Int = touch.touchPointID;
-			var x:Float = touch.screenX;
-			var y:Float = touch.screenY;
+			var tp:FlxPoint = touchPos(touch);
+			var x:Float = tp.x;
+			var y:Float = tp.y;
+			tp.put();
 
 			if (touch.justPressed)
 				tracks.set(id, new Track(x, y, MobileButton.isOverAny(x, y)));
@@ -259,7 +317,7 @@ class TouchInput
 				var dy2:Float = y - t.sy;
 				var swipe:Float = mmToPx(SWIPE_MM);
 
-				if (t.maxDist <= mmToPx(TAP_MM) && t.time < 0.6)
+				if (t.maxDist <= mmToPx(TAP_MM) && t.time < 1.0)
 				{
 					tapPending = true;
 					tapAge = 0;
