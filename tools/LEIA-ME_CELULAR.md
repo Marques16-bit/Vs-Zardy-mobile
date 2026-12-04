@@ -43,13 +43,28 @@ Abra a execução que falhou → toque em **Summary**: lá aparecem os primeiros
 | Hitbox desenhada por código (Classic: 4 faixas coloridas; Modern: zonas invisíveis nas setas) | `source/mobile/Hitbox.hx` |
 | Toque nos menus (arrastar = rolar, deslizar de lado = esquerda/direita, tocar = escolher/aceitar) | `source/mobile/TouchInput.hx` + pequenos ajustes nos menus |
 | Botão Voltar e botão Pausar | `source/mobile/MobileButton.hx` + `assets/shared/images/mobile/` |
-| Menu **Mobile Settings** (Options): modo de controle Classic/Modern, opacidade da hitbox, opacidade do botão de pausa, vibração | `source/MobileOptions.hx`, `source/mobile/MobileSettings.hx` |
+| Menu **Mobile Settings** (Options): modo de controle Classic/Modern (um toque troca), brilho da hitbox ao tocar, opacidade do botão de pausa, vibração, ASTC | `source/MobileOptions.hx`, `source/mobile/MobileSettings.hx` |
 | Cópia dos arquivos de dados do APK para o aparelho (o Kade lê charts direto do disco) | `source/mobile/CopyState.hx` |
 | Build e assinatura automáticos + link fixo de download | `.github/workflows/`, `tools/ci/` |
 
+## 5b. Texturas ASTC (comprimidas só no build)
+
+No GitHub Actions, antes de compilar, o script `tools/ci/compress_textures.py` converte as imagens grandes de
+`assets/**/images/` para ASTC (usando o `astcenc` do repositório astc-compressor que você mandou). Isso acontece
+**só dentro do servidor do GitHub**: o seu repositório continua só com os PNG originais.
+
+- O jogo carrega o `.astc` direto na GPU (menos memória e abre mais rápido). Se a GPU do celular não suportar ASTC,
+  ou se algo falhar, ele usa o PNG automaticamente.
+- Por padrão o PNG também fica no APK (`ASTC_KEEP_PNG=1` em `tools/build.env`), como rede de segurança. Quando
+  você confirmar que está tudo certo no seu celular, troque para `0`: o APK fica menor.
+- Em **Options → Mobile Settings → ASTC Textures** dá para ligar/desligar sem recompilar (vale quando o PNG está no APK).
+- O **Summary** de cada build mostra quantas imagens foram convertidas e o tamanho antes/depois.
+- Para não converter uma imagem específica, escreva o caminho dela em `tools/astc-excludes.txt`.
+- Se o código do ASTC der erro de compilação, o build sozinho refaz **sem ASTC** e avisa no Summary.
+- ETC2: não incluído nesta etapa (precisa de outro codificador). O plano B para celulares sem ASTC é o próprio PNG.
+
 ## 6. Limites desta primeira versão
 
-- **Texturas ASTC/ETC2:** ainda não — ficam para o final, como combinado.
 - **Shaders e botão de dodge:** este mod não tem, então não foram incluídos.
 - **Modcharts Lua** (`modchart.lua`): desligados no celular (`ENABLE_LUA=0` em `tools/build.env`). Se o mod usar modchart, avise.
 - **Vídeos MP4** (VLC): no celular o vídeo é pulado e o jogo segue.

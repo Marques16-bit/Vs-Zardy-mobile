@@ -1,25 +1,53 @@
 package mobile;
 
 import flixel.FlxG;
+import flixel.util.FlxSave;
 
 /**
- * Configurações do port mobile. Tudo fica salvo em FlxG.save.data.
- * Para adicionar uma opção nova: crie o campo aqui + uma classe em MobileOptions.hx.
+ * Configurações do port mobile.
+ *
+ * Ficam num save PRÓPRIO (vszardy_mobile), separado do save do Kade, e são gravadas na hora
+ * em que mudam. Assim nada do Kade (reset de opções, novo bind do save, crash) mexe nelas.
+ * O modo de controle só muda por duas ações do jogador: tocar em "Control Mode" no Options
+ * ou escolher "Controls" no menu de pausa.
  */
 class MobileSettings
 {
 	public static final controlModes:Array<String> = ['Classic', 'Modern'];
 
+	static var store:FlxSave = null;
+
+	static function open():Void
+	{
+		if (store != null)
+			return;
+		store = new FlxSave();
+		store.bind('vszardy_mobile', 'vszardy');
+	}
+
+	static function save():Void
+	{
+		try
+		{
+			store.flush();
+		}
+		catch (e:Dynamic) {}
+	}
+
 	public static function init():Void
 	{
-		if (FlxG.save.data.mobileControlMode == null || controlModes.indexOf(FlxG.save.data.mobileControlMode) == -1)
-			FlxG.save.data.mobileControlMode = 'Classic';
-		if (FlxG.save.data.mobileHitboxAlpha == null)
-			FlxG.save.data.mobileHitboxAlpha = 0.6;
-		if (FlxG.save.data.mobilePauseAlpha == null)
-			FlxG.save.data.mobilePauseAlpha = 0.7;
-		if (FlxG.save.data.mobileVibration == null)
-			FlxG.save.data.mobileVibration = true;
+		open();
+		if (store.data.controlMode == null || controlModes.indexOf(store.data.controlMode) == -1)
+			store.data.controlMode = 'Classic';
+		if (store.data.hitboxAlpha == null)
+			store.data.hitboxAlpha = 0.6;
+		if (store.data.pauseAlpha == null)
+			store.data.pauseAlpha = 0.7;
+		if (store.data.vibration == null)
+			store.data.vibration = true;
+		if (store.data.useAstc == null)
+			store.data.useAstc = true;
+		save();
 
 		// Opções de desktop que não funcionam no celular
 		FlxG.save.data.cacheImages = false;
@@ -29,11 +57,17 @@ class MobileSettings
 	public static var controlMode(get, set):String;
 
 	static function get_controlMode():String
-		return FlxG.save.data.mobileControlMode == null ? 'Classic' : FlxG.save.data.mobileControlMode;
+	{
+		open();
+		var v:String = store.data.controlMode;
+		return (v == null || controlModes.indexOf(v) == -1) ? 'Classic' : v;
+	}
 
 	static function set_controlMode(v:String):String
 	{
-		FlxG.save.data.mobileControlMode = v;
+		open();
+		store.data.controlMode = v;
+		save();
 		return v;
 	}
 
@@ -45,33 +79,65 @@ class MobileSettings
 	public static var hitboxAlpha(get, set):Float;
 
 	static function get_hitboxAlpha():Float
-		return FlxG.save.data.mobileHitboxAlpha == null ? 0.6 : FlxG.save.data.mobileHitboxAlpha;
+	{
+		open();
+		return store.data.hitboxAlpha == null ? 0.6 : store.data.hitboxAlpha;
+	}
 
 	static function set_hitboxAlpha(v:Float):Float
 	{
-		FlxG.save.data.mobileHitboxAlpha = v;
+		open();
+		store.data.hitboxAlpha = v;
+		save();
 		return v;
 	}
 
 	public static var pauseAlpha(get, set):Float;
 
 	static function get_pauseAlpha():Float
-		return FlxG.save.data.mobilePauseAlpha == null ? 0.7 : FlxG.save.data.mobilePauseAlpha;
+	{
+		open();
+		return store.data.pauseAlpha == null ? 0.7 : store.data.pauseAlpha;
+	}
 
 	static function set_pauseAlpha(v:Float):Float
 	{
-		FlxG.save.data.mobilePauseAlpha = v;
+		open();
+		store.data.pauseAlpha = v;
+		save();
 		return v;
 	}
 
 	public static var vibration(get, set):Bool;
 
 	static function get_vibration():Bool
-		return FlxG.save.data.mobileVibration == null ? true : FlxG.save.data.mobileVibration;
+	{
+		open();
+		return store.data.vibration == null ? true : store.data.vibration;
+	}
 
 	static function set_vibration(v:Bool):Bool
 	{
-		FlxG.save.data.mobileVibration = v;
+		open();
+		store.data.vibration = v;
+		save();
+		return v;
+	}
+
+	/** Usar texturas ASTC (se o APK tiver). Desligar volta para os PNG, quando eles estão no APK. */
+	public static var useAstc(get, set):Bool;
+
+	static function get_useAstc():Bool
+	{
+		open();
+		return store.data.useAstc == null ? true : store.data.useAstc;
+	}
+
+	static function set_useAstc(v:Bool):Bool
+	{
+		open();
+		store.data.useAstc = v;
+		save();
 		return v;
 	}
 }

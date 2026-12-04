@@ -1878,7 +1878,11 @@ class PlayState extends MusicBeatState
 				continue;
 			FlxTween.cancelTweensOf(s);
 			s.alpha = 1;
-			s.x = px[s.ID];
+			// 15% maiores, mantendo o centro no lugar de antes
+			var oldW:Float = s.width;
+			s.scale.set(s.scale.x * MODERN_NOTE_SCALE, s.scale.y * MODERN_NOTE_SCALE);
+			s.updateHitbox();
+			s.x = px[s.ID] - (s.width - oldW) / 2;
 			s.y = strumLine.y;
 		}
 
@@ -1895,6 +1899,19 @@ class PlayState extends MusicBeatState
 			s.x = 10 + s.ID * 65;
 			s.y = cpuY;
 		}
+	}
+
+	static inline var MODERN_NOTE_SCALE:Float = 1.15;
+
+	/** Modern: nossas notas ficam 15% maiores (sustain só na largura, para não mudar o comprimento). */
+	function scaleOurNote(n:Note):Void
+	{
+		if (!mobile.MobileSettings.isModern || !n.mustPress)
+			return;
+		n.scale.x *= MODERN_NOTE_SCALE;
+		if (!n.isSustainNote)
+			n.scale.y *= MODERN_NOTE_SCALE;
+		n.updateHitbox();
 	}
 
 	/** Modern: as notas do oponente ficam escondidas (só as setinhas pequenas piscam). */
@@ -2272,6 +2289,9 @@ class PlayState extends MusicBeatState
 				{
 					var dunceNote:Note = unspawnNotes[0];
 					notes.add(dunceNote);
+					#if mobile
+					scaleOurNote(dunceNote);
+					#end
 
 					if (executeModchart)
 					{

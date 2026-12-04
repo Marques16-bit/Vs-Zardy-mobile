@@ -25,15 +25,27 @@ class Paths
 		if (currentLevel != null)
 		{
 			var levelPath = getLibraryPathForce(file, currentLevel);
-			if (OpenFlAssets.exists(levelPath, type))
+			if (assetExists(levelPath, type))
 				return levelPath;
 
 			levelPath = getLibraryPathForce(file, "shared");
-			if (OpenFlAssets.exists(levelPath, type))
+			if (assetExists(levelPath, type))
 				return levelPath;
 		}
 
 		return getPreloadPath(file);
+	}
+
+	/** Existe como asset? (imagem também vale se só houver a versão .astc) */
+	static function assetExists(path:String, type:AssetType):Bool
+	{
+		if (OpenFlAssets.exists(path, type))
+			return true;
+		#if ASTC
+		if (type == AssetType.IMAGE && mobile.AstcTexture.has(path))
+			return true;
+		#end
+		return false;
 	}
 
 	static public function getLibraryPath(file:String, library = "preload")
@@ -123,9 +135,13 @@ class Paths
 		return 'songs:assets/songs/${songLowercase}/Inst.$SOUND_EXT';
 	}
 
-	inline static public function image(key:String, ?library:String)
+	static public function image(key:String, ?library:String)
 	{
-		return getPath('images/$key.png', IMAGE, library);
+		var p = getPath('images/$key.png', IMAGE, library);
+		#if ASTC
+		mobile.AstcTexture.ensure(p); // coloca a textura ASTC no cache do Flixel (se existir)
+		#end
+		return p;
 	}
 
 	inline static public function font(key:String)

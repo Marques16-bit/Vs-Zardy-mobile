@@ -1,0 +1,1 @@
+Correção 7: controles (toque único no Options, Modern +15%, hitbox invisível) e texturas ASTC.

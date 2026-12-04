@@ -1,0 +1,6 @@
+astcenc-sse2  -> codificador ASTC da ARM (Apache-2.0, ver LICENSE-astcenc-ARM.txt), versão 5.x,
+                 o mesmo binário que vem no repositório astc-compressor (KarimAkra, MIT).
+Usado SÓ no GitHub Actions (tools/ci/compress_textures.py). O jogo em si não usa este arquivo.
+Por que o binário direto e não o "haxelib run astc-compressor"? Porque precisamos de
+-pp-premultiply (o OpenFL usa alpha pré-multiplicado), de compressão em paralelo e de filtros
+por tamanho/lista, e o wrapper não oferece isso. É o mesmo astcenc por baixo.

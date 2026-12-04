@@ -77,6 +77,10 @@ class MusicBeatState extends FlxUIState
 		TimingStruct.clearTimings();
 		(cast (Lib.current.getChildAt(0), Main)).setFPSCap(FlxG.save.data.fpsCap);
 
+		#if mobile
+		mobile.TouchInput.reset();
+		#end
+
 		if (transIn != null)
 			trace('reg ' + transIn.region);
 

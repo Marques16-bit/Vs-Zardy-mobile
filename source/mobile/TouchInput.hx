@@ -67,6 +67,7 @@ class TouchInput
 	public static var tapY(default, null):Float = 0;
 
 	static var tapAge:Int = 0;
+	static var blockUntil:Float = 0;
 	static var lastStamp:Float = -1;
 	static var tracks:Map<Int, Track> = new Map();
 	static var held:Array<{code:Int, frames:Int}> = [];
@@ -120,6 +121,22 @@ class TouchInput
 		tapPending = false;
 	}
 
+	/**
+	 * Chamado a cada tela nova (e a cada menu de pausa): descarta toque pendente, solta teclas
+	 * sintéticas e ignora toques por ~0,3 s. Evita que um toque "vaze" da tela anterior e
+	 * acione algo na tela seguinte (ex.: mudar uma opção sem querer).
+	 */
+	public static function reset():Void
+	{
+		tapPending = false;
+		tapAge = 0;
+		tracks = new Map();
+		for (h in held)
+			keyUp(h.code);
+		held = [];
+		blockUntil = haxe.Timer.stamp() + 0.30;
+	}
+
 	/** Pressiona e solta uma tecla sintética (fica apertada por 2 frames para o Flixel enxergar). */
 	public static function tapKey(code:Int):Void
 	{
@@ -148,7 +165,7 @@ class TouchInput
 	 *  - Se tocou fora de qualquer item: o toque é consumido e volta -1 (evita aceitar sem querer).
 	 * rowMode = true: ignora o X (a linha inteira conta). Use em listas de Alphabet.
 	 */
-	public static function tappedIndex(items:Array<Dynamic>, selected:Int, ?camera:FlxCamera, rowMode:Bool = false):Int
+	public static function tappedIndex(items:Array<Dynamic>, selected:Int, ?camera:FlxCamera, rowMode:Bool = false, activate:Bool = false):Int
 	{
 		#if FLX_TOUCH
 		if (!tapPending || items == null)
@@ -178,7 +195,8 @@ class TouchInput
 			}
 			if (best >= 0 && bestD <= 90)
 			{
-				if (best != selected)
+				// activate = true: o mesmo toque seleciona E aciona a linha (não consome o toque)
+				if (best != selected && !activate)
 					consumeTap();
 				return best;
 			}
@@ -248,7 +266,7 @@ class TouchInput
 			if (tapAge >= 1)
 			{
 				tapPending = false;
-				if (tapAccepts && !inGameplay())
+				if (tapAccepts && !inGameplay() && haxe.Timer.stamp() >= blockUntil)
 				{
 					tapKey(K_ENTER);
 					Haptics.menu();
@@ -319,6 +337,8 @@ class TouchInput
 
 				if (t.maxDist <= mmToPx(TAP_MM) && t.time < 1.0)
 				{
+					if (haxe.Timer.stamp() < blockUntil)
+						continue;
 					tapPending = true;
 					tapAge = 0;
 					tapX = x;

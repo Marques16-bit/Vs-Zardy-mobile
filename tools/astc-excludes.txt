@@ -1,0 +1,3 @@
+# Caminhos (a partir da raiz do repositório) que NUNCA viram ASTC e ficam como PNG.
+# Um por linha. Vale o início do caminho. Linhas com # são comentário.
+assets/shared/images/mobile/

@@ -10,39 +10,29 @@ import mobile.MobileSettings;
  */
 class ControlModeOption extends Option
 {
+	static var lastToggle:Float = 0;
+
 	public function new(desc:String)
 	{
 		super();
 		description = desc;
-		acceptValues = true;
+		// sem esquerda/direita: um deslize sem querer não pode trocar o modo de controle
 	}
 
+	/** Um toque = troca (Classic <-> Modern). Ignora disparo duplo em menos de 0,4 s. */
 	public override function press():Bool
 	{
+		var now:Float = haxe.Timer.stamp();
+		if (now - lastToggle < 0.4)
+			return true;
+		lastToggle = now;
 		MobileSettings.controlMode = MobileSettings.isModern ? 'Classic' : 'Modern';
-		display = updateDisplay();
-		return true;
-	}
-
-	public override function left():Bool
-	{
-		MobileSettings.controlMode = 'Classic';
-		display = updateDisplay();
-		return true;
-	}
-
-	public override function right():Bool
-	{
-		MobileSettings.controlMode = 'Modern';
 		display = updateDisplay();
 		return true;
 	}
 
 	private override function updateDisplay():String
 		return "Control Mode " + MobileSettings.controlMode;
-
-	public override function getValue():String
-		return "Control mode: " + MobileSettings.controlMode;
 }
 
 class HitboxOpacityOption extends Option
@@ -174,4 +164,23 @@ class VibrationOption extends Option
 
 	public override function getValue():String
 		return "Vibration: " + (MobileSettings.vibration ? "On" : "Off");
+}
+
+class TextureModeOption extends Option
+{
+	public function new(desc:String)
+	{
+		super();
+		description = desc;
+	}
+
+	public override function press():Bool
+	{
+		MobileSettings.useAstc = !MobileSettings.useAstc;
+		display = updateDisplay();
+		return true;
+	}
+
+	private override function updateDisplay():String
+		return MobileSettings.useAstc ? "ASTC Textures On" : "ASTC Textures Off";
 }

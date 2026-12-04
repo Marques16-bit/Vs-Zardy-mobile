@@ -28,10 +28,11 @@ class OptionsMenu extends MusicBeatState
 	var options:Array<OptionCategory> = [
 		#if mobile
 		new OptionCategory("Mobile Settings", [
-			new ControlModeOption("Classic = colored hitboxes on screen. Modern = FNF mobile style. TAP to change."),
-			new HitboxOpacityOption("How visible the Classic hitboxes are. TAP or swipe left and right."),
+			new ControlModeOption("Classic = 4 touch lanes on screen. Modern = FNF mobile style (downscroll). One TAP switches."),
+			new HitboxOpacityOption("How bright a Classic lane lights up while you touch it. TAP or swipe left and right."),
 			new PauseOpacityOption("How visible the pause button is. TAP or swipe left and right."),
-			new VibrationOption("Vibrate when you touch a lane or a button.")
+			new VibrationOption("Vibrate when you touch a lane or a button."),
+			new TextureModeOption("Compressed ASTC textures: less memory, faster loading. Off uses the original PNG when the build has it.")
 		]),
 		#end
 		new OptionCategory("Gameplay", [
@@ -203,7 +204,8 @@ class OptionsMenu extends MusicBeatState
 				changeSelection(1);
 
 			#if mobile
-			var tappedOpt:Int = mobile.TouchInput.tappedIndex(grpControls.members, curSelected, null, true);
+			// um toque seleciona a linha E já aciona (o ENTER do toque continua pendente)
+			var tappedOpt:Int = mobile.TouchInput.tappedIndex(grpControls.members, curSelected, null, true, true);
 			if (tappedOpt >= 0 && tappedOpt != curSelected)
 				changeSelection(tappedOpt - curSelected);
 			#end

@@ -12,6 +12,8 @@
 	<meta build="1" if="android" />
 	<!-- Lua (modchart.lua) desligado no celular por padrão; compile com -DENABLE_LUA para tentar ligar -->
 	<define name="NO_LUA" if="mobile" unless="ENABLE_LUA" />
+	<!-- Texturas ASTC: o código de carregamento só entra no mobile (o CI passa -DNO_ASTC para desligar) -->
+	<define name="ASTC" if="mobile" unless="NO_ASTC" />
 	<!-- ================================================================== -->
 
 	<!--Switch Export with Unique ApplicationID and Icon-->

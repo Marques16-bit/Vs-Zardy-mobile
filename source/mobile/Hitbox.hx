@@ -11,7 +11,8 @@ import openfl.geom.Rectangle;
 /**
  * Hitbox feita 100% por código (nenhum asset externo).
  *
- *  Classic: 4 faixas coloridas na tela inteira. A faixa INTEIRA (de cima a baixo) aciona aquela seta.
+ *  Classic: 4 faixas na tela inteira, invisíveis até serem tocadas (aí acendem na cor da seta).
+ *           A faixa INTEIRA (de cima a baixo) aciona aquela seta.
  *  Modern : só funciona tocando EM CIMA das setas do jogador. Arrastar o dedo de uma seta para a
  *           vizinha solta a primeira e aciona a segunda (dá para "varrer" setas seguidas).
  *
@@ -76,11 +77,13 @@ class Hitbox extends FlxTypedGroup<FlxSprite>
 		return bd;
 	}
 
+	/** Sem toque: faixa totalmente invisível (sem "dica" na tela). */
 	inline function idleAlpha():Float
-		return baseAlpha * 0.35;
+		return 0;
 
+	/** Com o dedo na faixa: ela aparece com a opacidade escolhida em Mobile Settings. */
 	inline function pressedAlpha():Float
-		return Math.min(1, baseAlpha * 1.3);
+		return baseAlpha;
 
 	/** Modern: define a área de toque de cada seta (4 retângulos [x0, y0, x1, y1]). */
 	public function setZones(z:Array<Array<Float>>):Void
