@@ -1,0 +1,1 @@
+Correção 8: ASTC com diagnóstico, modo de controle congelado por música, áudio interno.

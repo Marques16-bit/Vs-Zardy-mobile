@@ -32,7 +32,7 @@ class OptionsMenu extends MusicBeatState
 			new HitboxOpacityOption("How bright a Classic lane lights up while you touch it. TAP or swipe left and right."),
 			new PauseOpacityOption("How visible the pause button is. TAP or swipe left and right."),
 			new VibrationOption("Vibrate when you touch a lane or a button."),
-			new TextureModeOption("Compressed ASTC textures: less memory, faster loading. Off uses the original PNG when the build has it.")
+			new TextureModeOption("Compressed GPU textures. Off = original PNG.")
 		]),
 		#end
 		new OptionCategory("Gameplay", [
@@ -205,7 +205,8 @@ class OptionsMenu extends MusicBeatState
 
 			#if mobile
 			// um toque seleciona a linha E já aciona (o ENTER do toque continua pendente)
-			var tappedOpt:Int = mobile.TouchInput.tappedIndex(grpControls.members, curSelected, null, true, true);
+			var actOnTap:Bool = !isCat || currentSelectedCat.getName() == "Mobile Settings";
+			var tappedOpt:Int = mobile.TouchInput.tappedIndex(grpControls.members, curSelected, null, true, actOnTap);
 			if (tappedOpt >= 0 && tappedOpt != curSelected)
 				changeSelection(tappedOpt - curSelected);
 			#end

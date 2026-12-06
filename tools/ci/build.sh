@@ -73,6 +73,9 @@ if [ "$code" != "0" ] && [ "$ASTC_ACTIVE" = "1" ]; then
     echo
   } >> "$SUMMARY"
   cp build.log build-astc.log
+  # deixa o motivo dentro do APK (aparece em Options > Mobile Settings > ASTC Textures)
+  mkdir -p assets/preload
+  { echo "build fallback: $(grep -m1 -i -E 'error' build.log | cut -c1-200)"; } > assets/preload/astc_status.txt
   python3 tools/ci/compress_textures.py restore || true
   ASTC_ACTIVE=0
   rm -rf export
@@ -107,5 +110,10 @@ if [ -z "$APK" ]; then
 fi
 echo "APK encontrado: $APK  (ASTC ativo: $ASTC_ACTIVE)"
 mkdir -p out
+
+# libera a gravação de áudio interno (se falhar, segue com o APK que já temos)
+source tools/ci/audio_capture.sh
+enable_audio_capture || echo "::warning::Seguindo sem a liberação de áudio interno."
+
 cp "$APK" out/unsigned.apk
 echo "$ASTC_ACTIVE" > out/astc_active.txt

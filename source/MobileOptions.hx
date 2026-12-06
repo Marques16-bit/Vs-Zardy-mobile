@@ -25,6 +25,9 @@ class ControlModeOption extends Option
 		var now:Float = haxe.Timer.stamp();
 		if (now - lastToggle < 0.4)
 			return true;
+		// proteção: ignora toque fantasma logo ao abrir a tela ou logo depois do botão voltar
+		if (mobile.TouchInput.sinceReset() < 0.8 || mobile.TouchInput.sinceEscape() < 0.6)
+			return true;
 		lastToggle = now;
 		MobileSettings.controlMode = MobileSettings.isModern ? 'Classic' : 'Modern';
 		display = updateDisplay();
@@ -172,6 +175,7 @@ class TextureModeOption extends Option
 	{
 		super();
 		description = desc;
+		acceptValues = true; // para o texto de status (getValue) aparecer embaixo da tela
 	}
 
 	public override function press():Bool
@@ -181,6 +185,47 @@ class TextureModeOption extends Option
 		return true;
 	}
 
+	public override function left():Bool
+	{
+		MobileSettings.useAstc = false;
+		display = updateDisplay();
+		return true;
+	}
+
+	public override function right():Bool
+	{
+		MobileSettings.useAstc = true;
+		display = updateDisplay();
+		return true;
+	}
+
 	private override function updateDisplay():String
 		return MobileSettings.useAstc ? "ASTC Textures On" : "ASTC Textures Off";
+
+	public override function getValue():String
+	{
+		#if ASTC
+		return "ASTC: " + mobile.AstcTexture.status();
+		#else
+		return "ASTC: not in this build" + fallbackReason();
+		#end
+	}
+
+	#if !ASTC
+	/** Se o build teve que ser refeito sem ASTC, o CI deixa o motivo num arquivo; mostramos aqui. */
+	function fallbackReason():String
+	{
+		try
+		{
+			var t:String = openfl.utils.Assets.getText('assets/astc_status.txt');
+			if (t != null && StringTools.trim(t).length > 0)
+			{
+				t = StringTools.trim(t).split('\n')[0];
+				return " (" + (t.length > 140 ? t.substr(0, 140) : t) + ")";
+			}
+		}
+		catch (e:Dynamic) {}
+		return "";
+	}
+	#end
 }

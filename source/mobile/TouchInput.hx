@@ -68,6 +68,8 @@ class TouchInput
 
 	static var tapAge:Int = 0;
 	static var blockUntil:Float = 0;
+	static var lastReset:Float = 0;
+	static var lastEscape:Float = -100;
 	static var lastStamp:Float = -1;
 	static var tracks:Map<Int, Track> = new Map();
 	static var held:Array<{code:Int, frames:Int}> = [];
@@ -134,12 +136,23 @@ class TouchInput
 		for (h in held)
 			keyUp(h.code);
 		held = [];
-		blockUntil = haxe.Timer.stamp() + 0.30;
+		lastReset = haxe.Timer.stamp();
+		blockUntil = lastReset + 0.30;
 	}
+
+	/** Segundos desde que a tela atual foi aberta. */
+	public static function sinceReset():Float
+		return haxe.Timer.stamp() - lastReset;
+
+	/** Segundos desde o último ESC / botão voltar. */
+	public static function sinceEscape():Float
+		return haxe.Timer.stamp() - lastEscape;
 
 	/** Pressiona e solta uma tecla sintética (fica apertada por 2 frames para o Flixel enxergar). */
 	public static function tapKey(code:Int):Void
 	{
+		if (code == K_ESCAPE)
+			lastEscape = haxe.Timer.stamp();
 		keyDown(code);
 		held.push({code: code, frames: 2});
 	}
@@ -191,6 +204,19 @@ class TouchInput
 				{
 					bestD = d;
 					best = i;
+				}
+			}
+			if (best >= 0 && activate)
+			{
+				// toque que ACIONA: precisa estar em cima do texto da linha (com uma folga), não só perto
+				var ro:FlxObject = cast items[best];
+				var rq = ro.getScreenPosition(null, camera);
+				var onRow:Bool = tapX >= rq.x - 30 && tapX <= rq.x + ro.width + 30 && tapY >= rq.y - 14 && tapY <= rq.y + Math.max(ro.height, 80) + 14;
+				rq.put();
+				if (!onRow)
+				{
+					consumeTap();
+					return -1;
 				}
 			}
 			if (best >= 0 && bestD <= 90)

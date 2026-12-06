@@ -80,6 +80,21 @@ echo "pacote: $PKG   versionCode: $GOT   (esperado: $VC)"
 if [ "$GOT" != "$VC" ]; then
   echo "::warning::versionCode do APK ($GOT) difere do esperado ($VC)."
 fi
+TSDK="$(echo "$BADGING" | sed -n "s/.*targetSdkVersion:'\([0-9]*\)'.*/\1/p" | head -1)"
+CAP="$("$BT/aapt" dump xmltree out/VsZardy.apk AndroidManifest.xml 2>/dev/null | grep -c 'allowAudioPlaybackCapture' || true)"
+NASTC="$(unzip -l out/VsZardy.apk 2>/dev/null | grep -c '\.astc$' || true)"
+ACTIVE="$(cat out/astc_active.txt 2>/dev/null || echo 0)"
+{
+  echo "## Conferência do APK"
+  echo
+  echo "- Android alvo (targetSdk): ${TSDK:-?}"
+  echo "- Áudio interno liberado para gravadores de tela: $([ "${CAP:-0}" -gt 0 ] && echo sim || echo 'NÃO (veja o aviso do passo Compilar)')"
+  echo "- Texturas ASTC dentro do APK: ${NASTC:-0} (ASTC ativo neste build: $ACTIVE)"
+  echo
+} >> "$SUMMARY"
+if [ "$ACTIVE" = "1" ] && [ "${NASTC:-0}" = "0" ]; then
+  echo "::warning::O build usou ASTC, mas nenhum .astc foi empacotado no APK."
+fi
 echo "$PKG" > out/package.txt
 echo "$GOT" > out/versioncode.txt
 ls -lh out/VsZardy.apk

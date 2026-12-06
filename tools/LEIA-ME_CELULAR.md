@@ -57,11 +57,29 @@ No GitHub Actions, antes de compilar, o script `tools/ci/compress_textures.py` c
   ou se algo falhar, ele usa o PNG automaticamente.
 - Por padrão o PNG também fica no APK (`ASTC_KEEP_PNG=1` em `tools/build.env`), como rede de segurança. Quando
   você confirmar que está tudo certo no seu celular, troque para `0`: o APK fica menor.
-- Em **Options → Mobile Settings → ASTC Textures** dá para ligar/desligar sem recompilar (vale quando o PNG está no APK).
+- Em **Options → Mobile Settings → ASTC Textures** dá para ligar/desligar sem recompilar (vale quando o PNG está no APK). Com a linha
+  selecionada, o texto no rodapé da tela mostra o estado real (ex.: `ASTC: ON, 37 textures`, ou o motivo se não estiver ativo).
+- O Summary do build tem a seção **Conferência do APK** com quantos `.astc` foram empacotados.
 - O **Summary** de cada build mostra quantas imagens foram convertidas e o tamanho antes/depois.
 - Para não converter uma imagem específica, escreva o caminho dela em `tools/astc-excludes.txt`.
 - Se o código do ASTC der erro de compilação, o build sozinho refaz **sem ASTC** e avisa no Summary.
 - ETC2: não incluído nesta etapa (precisa de outro codificador). O plano B para celulares sem ASTC é o próprio PNG.
+
+## 5c. Gravar a tela com áudio interno
+
+O APK agora declara `android:allowAudioPlaybackCapture="true"` (o CI edita o manifest e reempacota; o Summary do build
+confirma com "Áudio interno liberado: sim"). Para o som do jogo entrar na gravação:
+
+- Precisa de **Android 10 ou mais novo** (limite do próprio Android, não do jogo).
+- No gravador de tela, escolha a fonte de áudio **"Sons de mídia / Som interno / Áudio do dispositivo"** (não "Microfone").
+- Gravadores que só usam o microfone não conseguem captar o som interno, em nenhum app.
+
+## 5d. Como o jogo escolhe a rolagem (upscroll / downscroll)
+
+- **Clássico:** segue a opção **Downscroll** do Options (desligada = upscroll, ligada = downscroll). Trocar para o Moderno e voltar
+  não mexe nessa opção.
+- **Moderno:** sempre downscroll, sem alterar a sua opção.
+- O modo é decidido **uma vez por música**: nada muda no meio dela.
 
 ## 6. Limites desta primeira versão
 

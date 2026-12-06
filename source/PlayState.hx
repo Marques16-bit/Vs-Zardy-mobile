@@ -337,10 +337,14 @@ class PlayState extends MusicBeatState
 		repReleases = 0;
 		inResults = false;
 
-		PlayStateChangeables.useDownscroll = FlxG.save.data.downscroll;
+		PlayStateChangeables.useDownscroll = FlxG.save.data.downscroll == true;
 		#if mobile
-		if (mobile.MobileSettings.isModern)
-			PlayStateChangeables.useDownscroll = true; // o modo Modern sempre usa downscroll
+		// O modo de controle é decidido UMA vez por música (nada muda no meio dela):
+		//  Modern  -> sempre downscroll
+		//  Classic -> segue a opção Downscroll do Options (desligada = upscroll, ligada = downscroll)
+		modernMode = mobile.MobileSettings.isModern;
+		if (modernMode)
+			PlayStateChangeables.useDownscroll = true;
 		#end
 		PlayStateChangeables.safeFrames = FlxG.save.data.frames;
 		PlayStateChangeables.scrollSpeed = FlxG.save.data.scrollSpeed;
@@ -1822,6 +1826,7 @@ class PlayState extends MusicBeatState
 
 	#if mobile
 	public var camControls:FlxCamera;
+	public var modernMode:Bool = false;
 	public var hitbox:mobile.Hitbox;
 	public var pauseButton:mobile.MobileButton;
 
@@ -1831,7 +1836,7 @@ class PlayState extends MusicBeatState
 	/** Cria hitbox + botão de pausa e, no modo Modern, reposiciona as setas (estilo FNF mobile / V-Slice). */
 	function setupMobileControls():Void
 	{
-		var modern:Bool = mobile.MobileSettings.isModern;
+		var modern:Bool = modernMode;
 		if (modern)
 			applyModernLayout();
 
@@ -1906,7 +1911,7 @@ class PlayState extends MusicBeatState
 	/** Modern: nossas notas ficam 15% maiores (sustain só na largura, para não mudar o comprimento). */
 	function scaleOurNote(n:Note):Void
 	{
-		if (!mobile.MobileSettings.isModern || !n.mustPress)
+		if (!modernMode || !n.mustPress)
 			return;
 		n.scale.x *= MODERN_NOTE_SCALE;
 		if (!n.isSustainNote)
@@ -1917,7 +1922,7 @@ class PlayState extends MusicBeatState
 	/** Modern: as notas do oponente ficam escondidas (só as setinhas pequenas piscam). */
 	function hideOpponentNotesIfModern():Void
 	{
-		if (!mobile.MobileSettings.isModern || notes == null)
+		if (!modernMode || notes == null)
 			return;
 		notes.forEachAlive(function(n:Note)
 		{
